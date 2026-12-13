@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store sales dashboard | لوحة مبيعات المتجر</title>
+<style>
+body{margin:0;padding:24px 16px;background:#eef2f6;color:#14263d;font:15px/1.6 Tahoma,system-ui,sans-serif}
+main{max-width:1100px;margin:auto}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.05rem;margin:0 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+select,button{font:inherit;padding:6px 10px;border:1px solid #b7c4d4;border-radius:6px;background:#fff}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.wide{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:14px}
+section,.kpi{background:#fff;border-radius:10px;padding:16px;min-width:0}
+.kpi b{display:block;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:5px 0;font-size:.85rem}
+.row i{display:block;height:14px;background:#1769aa;border-radius:3px}
+.row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#months{display:flex;align-items:flex-end;gap:3px;height:200px;direction:ltr}
+#months div{flex:1;background:#0f8b8d;border-radius:3px 3px 0 0;min-height:1px}
+#range{display:flex;justify-content:space-between;direction:ltr;font-size:.8rem}
+</style>
+</head>
+<body><main>
+<h1 data-t="title"></h1>
+<p data-t="note"></p>
+<div class="bar">
+<label><span data-t="year"></span> <select id="year"></select></label>
+<label><span data-t="state"></span> <select id="state"></select></label>
+<button id="lang" type="button"></button>
+</div>
+<div class="grid">
+<div class="kpi"><span data-t="revenue"></span><b id="k1"></b></div>
+<div class="kpi"><span data-t="orders"></span><b id="k2"></b></div>
+<div class="kpi"><span data-t="aov"></span><b id="k3"></b></div>
+<div class="kpi"><span data-t="late"></span><b id="k4"></b></div>
+</div>
+<section style="margin-top:14px"><h2 data-t="monthly"></h2><div id="months"></div><div id="range"></div></section>
+<div class="grid wide">
+<section><h2 data-t="categories"></h2><div id="cats"></div></section>
+<section><h2 data-t="states"></h2><div id="states"></div></section>
+<section><h2 data-t="reviews"></h2><div id="reviews"></div></section>
+</div>
+</main>
+<script>
+const D=__DATA__;
+const T={
+ar:{title:"لوحة مبيعات المتجر",note:"بيانات Olist (البرازيل)، الطلبات المسلّمة من يناير 2017 إلى أغسطس 2018. المبالغ بالريال البرازيلي بدون الشحن.",year:"السنة",state:"الولاية",all:"الكل",revenue:"الإيرادات",orders:"عدد الطلبات",aov:"متوسط قيمة الطلب",late:"طلبات متأخرة",monthly:"الإيرادات شهريًا",categories:"أعلى 10 فئات",states:"أعلى 10 ولايات",reviews:"متوسط التقييم من 5",ontime:"وصل في ميعاده",delayed:"وصل متأخر",other:"English"},
+en:{title:"Store sales dashboard",note:"Olist data (Brazil), delivered orders from January 2017 to August 2018. Amounts in Brazilian reais, excluding freight.",year:"Year",state:"State",all:"All",revenue:"Revenue",orders:"Orders",aov:"Average order value",late:"Late orders",monthly:"Revenue by month",categories:"Top 10 categories",states:"Top 10 states",reviews:"Average review score out of 5",ontime:"On time",delayed:"Late",other:"العربية"}};
+let lang="ar";
+const $=id=>document.getElementById(id);
+const sum=(rows,i)=>rows.reduce((a,r)=>a+r[i],0);
+const num=(v,d=0)=>v.toLocaleString("en-US",{maximumFractionDigits:d});
+function group(rows,key,val){const m=new Map();rows.forEach(r=>m.set(r[key],(m.get(r[key])||0)+r[val]));return [...m]}
+function bars(el,pairs,format,max){
+  max=max||Math.max(...pairs.map(p=>p[1]),1);
+  el.replaceChildren(...pairs.map(([name,v])=>{const row=document.createElement("div");row.className="row";
+    const a=document.createElement("span"),b=document.createElement("span"),c=document.createElement("span"),i=document.createElement("i");
+    a.textContent=a.title=name;i.style.width=v/max*100+"%";b.append(i);c.textContent=format(v);row.append(a,b,c);return row}));
+}
+const top10=p=>p.sort((a,b)=>b[1]-a[1]).slice(0,10);
+function render(){
+  const y=$("year").value,s=$("state").value;
+  const inYear=r=>!y||r[0].startsWith(y);
+  const sales=D.sales.filter(r=>inYear(r)&&(!s||r[1]===s)), orders=D.orders.filter(r=>inYear(r)&&(!s||r[1]===s));
+  const revenue=sum(sales,3), n=sum(orders,2);
+  $("k1").textContent=num(revenue); $("k2").textContent=num(n); $("k3").textContent=num(n?revenue/n:0,1);
+  $("k4").textContent=num(sum(orders,4)?100*sum(orders,3)/sum(orders,4):0,1)+"%";
+  const months=group(sales,0,3).sort(), peak=Math.max(...months.map(m=>m[1]),1);
+  $("months").replaceChildren(...months.map(([m,v])=>{const d=document.createElement("div");d.style.height=v/peak*100+"%";d.title=m+": "+num(v);return d}));
+  $("range").replaceChildren(...[months[0],months.at(-1)].map(m=>Object.assign(document.createElement("span"),{textContent:m?m[0]:""})));
+  bars($("cats"),top10(group(sales,2,3)),v=>num(v));
+  // The state chart ignores the state filter so that states can be compared.
+  bars($("states"),top10(group(D.sales.filter(inYear),1,3)),v=>num(v));
+  const avg=(a,b)=>sum(orders,b)?sum(orders,a)/sum(orders,b):0;
+  bars($("reviews"),[[T[lang].ontime,avg(7,8)],[T[lang].delayed,avg(5,6)]],v=>v.toFixed(2),5);
+}
+function translate(){
+  const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("lang").textContent=t.other;
+  for(const [id,values] of [["year",["2017","2018"]],["state",[...new Set(D.orders.map(r=>r[1]))].sort()]]){
+    const keep=$(id).value;$(id).replaceChildren(new Option(t.all,""),...values.map(v=>new Option(v,v)));$(id).value=keep;}
+  render();
+}
+$("year").onchange=$("state").onchange=render;
+$("lang").onclick=()=>{lang=lang==="ar"?"en":"ar";translate()};
+translate();
+</script>
+</body></html>

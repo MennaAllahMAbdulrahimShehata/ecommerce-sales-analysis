@@ -1,0 +1,11 @@
+-- Create each measure with "New measure" in Power BI Desktop.
+-- Model: link the tables exactly as in docs/erd.md.
+Revenue = CALCULATE(SUM(order_items[price]), orders[status] = "delivered")
+Orders = CALCULATE(DISTINCTCOUNT(orders[order_id]), orders[status] = "delivered")
+Average Order Value = DIVIDE([Revenue], [Orders])
+Late Orders % =
+VAR Timed = FILTER(orders, orders[status] = "delivered" && NOT ISBLANK(orders[delivered_at]))
+RETURN DIVIDE(
+    COUNTROWS(FILTER(Timed, INT(orders[delivered_at]) > INT(orders[estimated_at]))),
+    COUNTROWS(Timed))
+Average Review Score = AVERAGE(reviews[score])
