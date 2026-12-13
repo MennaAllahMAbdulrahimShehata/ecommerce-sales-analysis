@@ -24,6 +24,8 @@ pip install -r requirements.txt
 python -m src.load       # build data/store.db
 python -m src.analyze    # answer the questions, build dashboard/index.html
 ```
+Exploratory analysis with charts: [`notebooks/eda.ipynb`](notebooks/eda.ipynb).
+
 Open `dashboard/index.html` in a browser. SQL is in `sql/`; DAX measures for Power BI are in `powerbi/measures.dax` (not tested in Power BI).
 
 ---
